@@ -18,6 +18,8 @@ using namespace this_thread;
 using namespace chrono;
 using namespace filesystem;
 
+string cmd_name;
+
 string commands_for_help[] = {"help:              show all commands;",
                               "hex+num:           do from int hex",
                               "rd:                output random word;",
@@ -31,7 +33,8 @@ string commands_for_help[] = {"help:              show all commands;",
                               "asc+char:          do from char to int;",
                               "bits*16+int:       do from int to bits in 16 size;",
                               "bits*8+int:        do from int to bits in 8 size;",
-                              "ps+old_ps+new_ps:  chage password;"};
+                              "ps+old_ps+new_ps:  chage password;",
+                              "usr+new_usr:     change username;"};
 
 random_device rad;
 
@@ -58,7 +61,6 @@ void rd(string, string, string) {
     short int word = dstr(gen);
     cout << random_words[word] << endl;
 }
-
 void mk(string cmd1, string cmd2, string cmd_m) {
     if (cmd1.empty()) {
         return;
@@ -67,8 +69,8 @@ void mk(string cmd1, string cmd2, string cmd_m) {
         return;
     }
     string name = cmd1;
-    ofstream dat(name + ".dat");
-    string dat_text = cmd_m.substr((4 + cmd2.length()), numeric_limits<streamsize>::max());
+    ofstream dat("./assets/data/" + name + ".dat");
+    string dat_text = cmd_m.substr((4 + cmd1.length()), numeric_limits<streamsize>::max());
     if (dat_text.empty()) {
         cout << "text empty :(\n";
         return;
@@ -85,7 +87,7 @@ void rm(string cmd1, string, string) {
         return;
     }
     string open_name = cmd1;
-    ifstream buf(open_name + ".dat");
+    ifstream buf("./assets/data/" + open_name + ".dat");
     if (buf.is_open()) {
         cout << buf.rdbuf() << endl;
         buf.close();
@@ -134,7 +136,7 @@ void dl(string cmd1, string, string) {
         return;
     }
     string dat_to_del = cmd1;
-    path dat = dat_to_del + ".dat";
+    path dat = "./assets/data/" + dat_to_del + ".dat";
     try {
         if (remove(dat)) {
             cout << "dat: " << "'" << dat_to_del << "'" << " was deleted\n";
@@ -146,67 +148,91 @@ void dl(string cmd1, string, string) {
     }
 }
 void asc(string cmd1, string, string) {
-    if (cmd1.empty()) {
-        return;
+    try {
+        if (cmd1.empty()) {
+            return;
+        }
+        char asc_value = cmd1[0];
+        cout << int(asc_value) << endl;
+    } catch (...) {
+        cout << "what's wrong\n";
     }
-    char asc_value = cmd1[0];
-    cout << int(asc_value) << endl;
 }
 void bits_8(string cmd1, string, string) {
-    if (cmd1.empty()) {
-        return;
+    try {
+        if (cmd1.empty()) {
+            return;
+        }
+        int bit_value = stoi(cmd1);
+        bitset<8> bit_out(bit_value);
+        cout << bit_out << endl;
+    } catch (...) {
+        cout << "what's wrong\n";
     }
-    int bit_value = stoi(cmd1);
-    bitset<8> bit_out(bit_value);
-    cout << bit_out << endl;
 }
 void bits_16(string cmd1, string, string) {
-    if (cmd1.empty()) {
-        return;
+    try {
+        if (cmd1.empty()) {
+            return;
+        }
+        int bit_value = stoi(cmd1);
+        bitset<16> bit_out(bit_value);
+        cout << bit_out << endl;
+    } catch (...) {
+        cout << "what's wrong\n";
     }
-    int bit_value = stoi(cmd1);
-    bitset<16> bit_out(bit_value);
-    cout << bit_out << endl;
 }
 void ps(string cmd1, string cmd2, string) {
     string old_pass = cmd1;
-    ifstream check("./ps/password.dat");
+    ifstream check("./assets/user/password.dat");
     string pass_check;
     getline(check, pass_check);
     check.close();
     if (pass_check == old_pass) {
         string new_pass = cmd2;
-        path new_ps = "./ps/password.dat";
+        path new_ps = "./assets/user/password.dat";
         if (new_pass.empty()) {
             cout << "new pass is empty :(\n";
             return;
         }
         remove(new_ps);
-        ofstream create_pass("./ps/password.dat");
+        ofstream create_pass("./assets/user/password.dat");
         create_pass << new_pass;
         create_pass.close();
     } else {
         cout << "password incorrect\n";
     }
 }
+
+void usnm(string cmd1, string, string) {
+    if (cmd1.empty()) {
+        return;
+    }
+    ofstream urnm("./assets/user/username.dat");
+    urnm << cmd1;
+    urnm.close();
+}
+
 void cicl() {
     cin.clear();
     cin.ignore(numeric_limits<streamsize>::max(), '\n');
 }
 void auth() {
     try {
-        path pass = "./ps/password.dat";
-        if (exists(pass)) {
+        path pass = "./assets/user/password.dat";
+        path user_ = "./assets/user/username.dat";
+        if (exists(pass) and exists(user_)) {
+            ifstream usr("./assets/user/username.dat");
+            cout << usr.rdbuf();
             for (int i = 0; i < 3; i++) {
-                ifstream ps("./ps/password.dat");
+                ifstream ps("./assets/user/password.dat");
                 string password;
-                cout << "login: ";
+                cout << " login: ";
                 string psdw;
                 getline(ps, psdw);
                 cin >> password;
                 cicl();
                 if (password == psdw) {
-                    cout << "Logined :)\n";
                     ps.close();
                     break;
                 } else {
@@ -217,13 +243,22 @@ void auth() {
                 }
             }
         } else {
-            path dir = "./ps";
+            path dir = "./assets/user";
+            create_directories(dir);
+            create_directory("./assets/data");
+            cout << "Create username: ";
+            string uswd;
+            cin >> uswd;
+            cicl();
+            ofstream uswr("./assets/user/username.dat");
+            uswr << uswd;
+            uswr.close();
             create_directory(dir);
             cout << "create password: ";
             string pswd;
             cin >> pswd;
             cicl();
-            ofstream pswr("./ps/password.dat");
+            ofstream pswr("./assets/user/password.dat");
             pswr << pswd;
             pswr.close();
         }
@@ -243,15 +278,18 @@ void load() {
 
 int main() {
     load();
-    sleep_for(seconds(2));
+    sleep_for(seconds(1));
     auth();
     unordered_map<string, function<void(string f, string s, string m)>> commands = {
         {"help", help}, {"hex", hex_},        {"rd", rd},         {"mk", mk},     {"exit", ex},
         {"rm", rm},     {"hex*", hex_rev},    {"cls", cls},       {"gtch", gtch}, {"dl", dl},
-        {"asc", asc},   {"bits*16", bits_16}, {"bits*8", bits_8}, {"ps", ps}};
+        {"asc", asc},   {"bits*16", bits_16}, {"bits*8", bits_8}, {"ps", ps},     {"usr", usnm}};
     while (true) {
+        ifstream usr_name("./assets/user/username.dat");
+        getline(usr_name, cmd_name);
+        usr_name.close();
         string cmd_m, cmd, cmd1, cmd2;
-        cout << "shad^< ";
+        cout << cmd_name << "# ";
         getline(cin, cmd_m);
         istringstream commands_(cmd_m);
         commands_ >> cmd >> cmd1 >> cmd2;
